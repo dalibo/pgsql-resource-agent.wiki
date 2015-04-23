@@ -157,19 +157,12 @@ pcs cluster auth -u hacluster srv1 srv2 srv3 srv4
 
 ## cluster creation using pcs
 
-The following commands should be executed from one of the cluster node only. The results are propagated by pcsd. Here is how to create our cluster, then start it:
+The following commands should be executed from one of the cluster node only. The results are propagated by pcsd. Here is how to create our cluster:
 ```bash
 pcs cluster setup --name cluster_pgsql srv1 srv2 srv3 srv4
-pcs cluster start --all
 ```
 
-## cluster advanced configuration and debug
-
-This part is **optional**. It's only here for information or reference.
-
-FIXME: should we restart or reload the cluster stack after editing this?
-
-To edit the XML file for advance configuration, we must use the old `ccs` command. This command edit the XML file locally. After each modification, we need to sync it to all the other node using `pcs`.
+Optionally, you can set the cluster in debug mode to log much more information. Unfortunately, this takes place in the CMAN specific "/etc/cluster/cluster.conf" XML file and require the old `ccs` command to edit it. After each modification to this file, we need to sync it to all the other node using `pcs`.
 
 Here is how to enabling the debug mode, to have much more information from log files:
 ```bash
@@ -177,10 +170,55 @@ ccs -f /etc/cluster/cluster.conf --setlogging debug=on
 pcs cluster sync
 ```
 
-The `pcs` command line is supposed to be able to add alternative network interfaces for each node, but it appears it currently does not support the CMAN stack. So we must set them using `ccs`. Here is an example to add the interface called "srv1b" to node "srv1":
+One good idea in cluster environments is to have multiple network access through multiple interfaces and IP addresses. The `pcs` command line is supposed to be able to add alternative network interfaces for each node, but it appears it currently does not support the CMAN stack. So we must set them using `ccs` agin. Here is an example to add the interface called "srv1b" to node "srv1":
 ```bash
 ccs -f /etc/cluster/cluster.conf --addalt srv1 srv1b
 pcs cluster sync
 ```
 
-Repeat this command for all your alternate IP addresses on all your nodes. Do not forget to set the alternate interfaces in the hosts files of your nodes
+Repeat this command for all your alternate IP addresses on all your nodes. Do not forget to set the alternate interfaces in the "/etc/hosts" files of your nodes.
+
+Now, we can start the cluster:
+```bash
+pcs cluster start --all
+```
+
+This command start the cluster on all the nodes. After completing, here are some useful command to check the cluster health and status of your cluster:
+```
+[root@srv1 ~]# pcs cluster status
+Cluster Status:
+ Last updated: Thu Apr 23 16:23:15 2015
+ Last change: Thu Apr 23 16:12:29 2015
+ Stack: cman
+ Current DC: srv1 - partition with quorum
+ Version: 1.1.11-97629de
+ 4 Nodes configured
+ 0 Resources configured
+
+PCSD Status:
+  srv1: Online
+  srv2: Online
+  srv3: Online
+  srv4: Online
+
+[root@srv1 ~]# corosync-cfgtool -s 
+Printing ring status.
+Local node ID 1
+RING ID 0
+        id      = 192.168.1.101
+        status  = ring 0 active with no faults
+
+[root@srv1 ~]# /usr/sbin/corosync-objctl  runtime.totem.pg.mrp.srp.members
+runtime.totem.pg.mrp.srp.1.ip=r(0) ip(192.168.1.101) 
+runtime.totem.pg.mrp.srp.1.join_count=1
+runtime.totem.pg.mrp.srp.1.status=joined
+runtime.totem.pg.mrp.srp.2.ip=r(0) ip(192.168.1.102) 
+runtime.totem.pg.mrp.srp.2.join_count=1
+runtime.totem.pg.mrp.srp.2.status=joined
+runtime.totem.pg.mrp.srp.3.ip=r(0) ip(192.168.1.103) 
+runtime.totem.pg.mrp.srp.3.join_count=1
+runtime.totem.pg.mrp.srp.3.status=joined
+runtime.totem.pg.mrp.srp.4.ip=r(0) ip(192.168.1.104) 
+runtime.totem.pg.mrp.srp.4.join_count=1
+runtime.totem.pg.mrp.srp.4.status=joined
+```
