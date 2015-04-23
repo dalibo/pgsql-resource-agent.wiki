@@ -52,7 +52,7 @@ service NetworkManager stop
 ```
 
 ## Hostname resolution
-We need to make sure each node name composing the cluster resolves to its IP address. Edit your `/etc/hosts.conf` file:
+We need to make sure each node name composing the cluster resolves to its IP address. Edit your `/etc/hosts` file:
 
 ```
 192.168.1.101 srv1
