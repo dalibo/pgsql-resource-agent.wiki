@@ -152,5 +152,5 @@ service pcsd start
 We should now authenticate all node to each others so we can edit and propagate the cluster setup from every node of the cluster:
 ```
 # on all nodes
-pcs cluster auth srv1 srv2 srv3 srv4 -u hacluster
+pcs cluster auth -u hacluster srv1 srv2 srv3 srv4
 ```
