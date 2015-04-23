@@ -154,3 +154,33 @@ We should now authenticate all node to each others so we can edit and propagate 
 # on all nodes
 pcs cluster auth -u hacluster srv1 srv2 srv3 srv4
 ```
+
+## cluster creation using pcs
+
+The following commands should be executed from one of the cluster node only. The results are propagated by pcsd. Here is how to create our cluster, then start it:
+```bash
+pcs cluster setup --name cluster_pgsql srv1 srv2 srv3 srv4
+pcs cluster start --all
+```
+
+## cluster advanced configuration and debug
+
+This part is **optional**. It's only here for information or reference.
+
+FIXME: should we restart or reload the cluster stack after editing this?
+
+To edit the XML file for advance configuration, we must use the old `ccs` command. This command edit the XML file locally. After each modification, we need to sync it to all the other node using `pcs`.
+
+Here is how to enabling the debug mode, to have much more information from log files:
+```bash
+ccs -f /etc/cluster/cluster.conf --setlogging debug=on
+pcs cluster sync
+```
+
+The `pcs` command line is supposed to be able to add alternative network interfaces for each node, but it appears it currently does not support the CMAN stack. So we must set them using `ccs`. Here is an example to add the interface called "srv1b" to node "srv1":
+```bash
+ccs -f /etc/cluster/cluster.conf --addalt srv1 srv1b
+pcs cluster sync
+```
+
+Repeat this command for all your alternate IP addresses on all your nodes. Do not forget to set the alternate interfaces in the hosts files of your nodes
