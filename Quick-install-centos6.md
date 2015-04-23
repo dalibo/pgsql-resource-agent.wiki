@@ -111,12 +111,12 @@ standby_mode = on
 primary_conninfo = 'host=192.168.1.110'
 recovery_target_timeline = 'latest'
 EOF
-
+chown postgres: ~postgres/9.4/data/recovery.conf.pcmk
 ```
 
 You can now start your freshly created and setup PostgreSQL instance on "srv1":
 ```bash
-service postgresql-9.3 start
+service postgresql-9.4 start
 ```
 
 On all the other nodes, we clone this first instance in the same `PGDATA`. As "postgres" user, run:
