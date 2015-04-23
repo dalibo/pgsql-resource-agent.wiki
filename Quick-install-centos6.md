@@ -4,6 +4,8 @@ This quick install assume:
 * the operating system is an up-to-date CentOS 6
 * the servers composing the cluster nodes are named srv1, srv2, ...
 * IP addresses are 192.168.1.101, 102, ...
+* IP address of the master is 192.168.1.110
+* you are fluent in PostgreSQL mechanisms and setup.
 
 In this document, a "node" define a server with one (or more) IP address and "cluster" define a group of node. 
 
@@ -79,3 +81,35 @@ iptables -I OUTPUT -p tcp --sport 5432 -m state --state ESTABLISHED -j ACCEPT
 service iptables save
 ```
 
+# Setting up PostgreSQL
+
+This resource agent require all PostgreSQL instances are already set up, including the streaming replication.
+
+We create a first PostgreSQL instance on the srv1 node, then we will clone it to the other ones. Note that we do not pay  much attention to a strict authentication here. 
+
+On "srv1" as root:
+```bash
+service postgresql-9.4 initdb
+
+cat <<EOF >> ~postgres/9.4/data/postgresql.conf 
+listen_addresses = '*'
+wal_level = hot_standby
+max_wal_senders = 10
+hot_standby = on
+hot_standby_feedback = on
+EOF
+
+cat <<EOF >> ~postgres/9.4/data/pg_hba.conf
+host replication postgres 0.0.0.0/0 trust
+EOF
+```
+
+The resource agent require a template "recovery.conf" that will be simply copied to start an instance as standby. You need to setup at least parameters `standby_mode`, `primary_conninfo` and force `recovery_target_timeline` to 'latest':
+```bash
+cat <<EOF > ~postgres/9.4/data/recovery.conf.pcmk
+standby_mode = on
+primary_conninfo = 'host=192.168.1.110'
+recovery_target_timeline = 'latest'
+EOF
+
+```
