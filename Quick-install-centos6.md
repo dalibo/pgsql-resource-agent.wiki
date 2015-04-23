@@ -81,7 +81,7 @@ iptables -I OUTPUT -p tcp --sport 5432 -m state --state ESTABLISHED -j ACCEPT
 service iptables save
 ```
 
-# Setting up PostgreSQL
+# PostgreSQL setup
 
 This resource agent require all PostgreSQL instances are already set up, including the streaming replication.
 
@@ -112,4 +112,45 @@ primary_conninfo = 'host=192.168.1.110'
 recovery_target_timeline = 'latest'
 EOF
 
+```
+
+You can now start your freshly created and setup PostgreSQL instance on "srv1":
+```bash
+service postgresql-9.3 start
+```
+
+On all the other nodes, we clone this first instance in the same `PGDATA`. As "postgres" user, run:
+```bash
+pg_basebackup -h srv1 -D ~postgres/9.4/data/ -X stream -P
+```
+
+Finally, as only Pacemaker should have control over these PostgreSQL instances, we stop and disable them as a service on *all* the nodes:
+```bash
+# on all nodes
+service postgresql-9.4 stop
+chkconfig postgresql-9.4 off
+```
+
+# Cluster setup
+## pcsd
+
+The `pcsd` deamon allows to setup the cluster from one node and propagate it on all other nodes. The following commands shows how to set it up.
+
+First, we need to set a password to the user hacluster. To keep it simple, set the same password on all the nodes:
+```bash
+# on all nodes
+passwd hacluster
+```
+
+We can now enable the pcsd service and start it everywhere
+```bash
+# on all nodes
+chkconfig pcsd on
+service pcsd start
+```
+
+We should now authenticate all node to each others so we can edit and propagate the cluster setup from every node of the cluster:
+```
+# on all nodes
+pcs cluster auth ha1 ha2 ha3 ha4 -u hacluster
 ```
