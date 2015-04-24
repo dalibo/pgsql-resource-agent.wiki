@@ -155,7 +155,7 @@ We should now authenticate all node to each others so we can edit and propagate 
 pcs cluster auth -u hacluster srv1 srv2 srv3 srv4
 ```
 
-## cluster creation using pcs
+## Cluster creation using pcs
 
 The following commands should be executed from one of the cluster node only. The results are propagated by pcsd. Here is how to create our cluster:
 ```bash
