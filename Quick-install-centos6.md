@@ -268,6 +268,6 @@ pcs -f cluster_pgsql.xml constraint location fence_ifmib_srv4 avoids srv4=INFINI
 ```
 To apply the changes from the file to the running cluster:
 ```bash
-pcs cluster cib-push ccluster_pgsql.xml
+pcs cluster cib-push cluster_pgsql.xml
 ```
 
