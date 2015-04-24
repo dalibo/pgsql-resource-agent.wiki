@@ -239,10 +239,10 @@ Success: Powered ON
 ```
 
 The arguments are:
-* `--ip`
-* `--community`
-* `--plug`
-* `--action`
+* `--ip`: IP address of the switch ;
+* `--community`: the SNMP community string ;
+* `--plug`: the network port the action will be applied against ;
+* `--action`: the requested action ("off" to shut down the port for example).
 
 From this point, it is a good practice to apply the configuration changes to a file and not directly against the cluster, to avoid unnecessary resources movements and unexpected node fencing.
 To create this file:
