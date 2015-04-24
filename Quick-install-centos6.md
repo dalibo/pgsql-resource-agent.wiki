@@ -222,3 +222,24 @@ runtime.totem.pg.mrp.srp.4.ip=r(0) ip(192.168.1.104)
 runtime.totem.pg.mrp.srp.4.join_count=1
 runtime.totem.pg.mrp.srp.4.status=joined
 ```
+
+## Stonith setup
+
+Stonith is the deamon in charge of the node fencing in a Pacemaker stack. When a node is in an unpredictable situation, we should make sure it will not be able to come back in the cluster before any other actions (usually a failover) to avoid any split brain situation. 
+
+For this documentation, we are using a common I/O fencing method using a manageable network switch through SNMP (a simple and cheap DLINK DGS-1210-24). In this architecture, the stonith deamon responsible to fence a node will shutdown the network port(s) of the node using SNMP.
+
+The package "fence-agents" (installed as a dependency of cman) provide many fencing agent, including the one suiting our architecture: "fence_ifmib". Here is an example how to use it:
+
+```
+$ fence_ifmib --ip 192.168.1.4 --community private --plug 15 --action on
+Success: Powered OFF
+$ fence_ifmib --ip 192.168.1.4 --community private --plug 15 --action off
+Success: Powered ON
+```
+
+The arguments are:
+* `--ip`
+* `--community`
+* `--plug`
+* `--action`
