@@ -7,15 +7,15 @@ This quick install assume:
 * IP address of the master is 192.168.1.110
 * you are fluent in PostgreSQL mechanisms and setup.
 
-In this document, a "node" define a server with one (or more) IP address and "cluster" define a group of node. 
+In this document, a "node" defines a server with one (or more) IP address and "cluster" defines a group of nodes.
 
 # System setup
 
-The commands in this chapter must be executed on all node of your cluster.
+The commands in this chapter must be executed on all nodes of your cluster.
 
 ## PosgreSQL installation
 
-We advice to install the PGDG repository to install recent version of PostgreSQL. This resource agent requires PostgreSQL 9.3 and above. Pick the url and install the package suiting your PostgreSQL and operation system versions there: <http://yum.postgresql.org/repopackages.php>
+We advise to install the PGDG repository to install recent version of PostgreSQL. This resource agent requires PostgreSQL 9.3 and above. Pick the url and install the package suiting your PostgreSQL and operating system versions there: <http://yum.postgresql.org/repopackages.php>
 ```bash
 yum install http://yum.postgresql.org/9.4/redhat/rhel-6-x86_64/pgdg-centos94-9.4-1.noarch.rpm
 ```
@@ -27,7 +27,7 @@ yum install postgresql94 postgresql94-contrib postgresql94-server
 
 ## Pacemaker and resource agent installation
 
-Under centos 6, the cluster stack rely on `CMAN` and the `pcs` command line client interface. Everything is available straight from the centos repository:
+Under CentOS 6, the cluster stack rely on `CMAN` and the `pcs` command line client interface. Everything is available straight from the CentOS repository:
 ```bash
 yum install cman corosync pacemaker pcs resource-agents
 ```
@@ -83,9 +83,9 @@ service iptables save
 
 # PostgreSQL setup
 
-This resource agent require all PostgreSQL instances are already set up, including the streaming replication.
+This resource agent requires that all PostgreSQL instances have already been set up, including the streaming replication.
 
-We create a first PostgreSQL instance on the srv1 node, then we will clone it to the other ones. Note that we do not pay  much attention to a strict authentication here. 
+We create a first PostgreSQL instance on the srv1 node, then we will clone it to the other ones. Note that we do not pay much attention to a strict authentication here. 
 
 On "srv1" as root:
 ```bash
@@ -114,7 +114,7 @@ EOF
 chown postgres: ~postgres/9.4/data/recovery.conf.pcmk
 ```
 
-You can now start your freshly created and setup PostgreSQL instance on "srv1":
+You can now start your freshly created and set up PostgreSQL instance on "srv1":
 ```bash
 service postgresql-9.4 start
 ```
@@ -134,7 +134,7 @@ chkconfig postgresql-9.4 off
 # Cluster setup
 ## pcsd
 
-The `pcsd` deamon allows to setup the cluster from one node and propagate it on all other nodes. The following commands shows how to set it up.
+The `pcsd` deamon allows to setup the cluster from one node and propagate it on all the other nodes. The following commands shows how to set it up.
 
 First, we need to set a password to the user hacluster. To keep it simple, set the same password on all the nodes:
 ```bash
@@ -157,20 +157,20 @@ pcs cluster auth -u hacluster srv1 srv2 srv3 srv4
 
 ## Cluster creation using pcs
 
-The following commands should be executed from one of the cluster node only. The results are propagated by pcsd. Here is how to create our cluster:
+The following commands should be executed from one of the cluster nodes only. The results are propagated by pcsd. Here is how to create our cluster:
 ```bash
 pcs cluster setup --name cluster_pgsql srv1 srv2 srv3 srv4
 ```
 
 Optionally, you can set the cluster in debug mode to log much more information. Unfortunately, this takes place in the CMAN specific "/etc/cluster/cluster.conf" XML file and require the old `ccs` command to edit it. After each modification to this file, we need to sync it to all the other node using `pcs`.
 
-Here is how to enabling the debug mode, to have much more information from log files:
+Here is how to enable the debug mode, so you can have have much more information from log files:
 ```bash
 ccs -f /etc/cluster/cluster.conf --setlogging debug=on
 pcs cluster sync
 ```
 
-One good idea in cluster environments is to have multiple network access through multiple interfaces and IP addresses. The `pcs` command line is supposed to be able to add alternative network interfaces for each node, but it appears it currently does not support the CMAN stack. So we must set them using `ccs` agin. Here is an example to add the interface called "srv1b" to node "srv1":
+A good practice in cluster environments is to have multiple network accesses through multiple interfaces and IP addresses. The `pcs` command line is supposed to be able to add alternative network interfaces for each node, but it appears it currently does not support the CMAN stack. So we must set them using `ccs` again. Here is an example to add the interface called "srv1b" to node "srv1":
 ```bash
 ccs -f /etc/cluster/cluster.conf --addalt srv1 srv1b
 pcs cluster sync
@@ -225,16 +225,16 @@ runtime.totem.pg.mrp.srp.4.status=joined
 
 ## Stonith setup
 
-Stonith is the deamon in charge of the node fencing in a Pacemaker stack. When a node is in an unpredictable situation, we should make sure it will not be able to come back in the cluster before any other actions (usually a failover) to avoid any split brain situation. 
+Stonith is the deamon in charge of the node fencing in a Pacemaker stack. When a node is in an unknown state, we should make sure it will not be able to come back in the cluster before any other actions (usually a failover) to avoid any split brain situation. 
 
 For this documentation, we are using a common I/O fencing method using a manageable network switch through SNMP (a simple and cheap DLINK DGS-1210-24). In this architecture, the stonith deamon responsible to fence a node will shutdown the network port(s) of the node using SNMP.
 
-The package "fence-agents" (installed as a dependency of cman) provide many fencing agent, including the one suiting our architecture: "fence_ifmib". Here is an example how to use it:
+The package "fence-agents" (installed as a dependency of cman) provides many fencing agents, including the one that suits our architecture: "fence_ifmib". The following commands demonstrates how to use it to manually shutdown a network port, and then bring it up again:
 
 ```
-$ fence_ifmib --ip 192.168.1.4 --community private --plug 15 --action on
-Success: Powered OFF
 $ fence_ifmib --ip 192.168.1.4 --community private --plug 15 --action off
+Success: Powered OFF
+$ fence_ifmib --ip 192.168.1.4 --community private --plug 15 --action on
 Success: Powered ON
 ```
 
