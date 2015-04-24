@@ -232,9 +232,9 @@ For this documentation, we are using a common I/O fencing method using a managea
 The package "fence-agents" (installed as a dependency of cman) provides many fencing agents, including the one that suits our architecture: "fence_ifmib". The following commands demonstrates how to use it to manually shutdown a network port, and then bring it up again:
 
 ```
-$ fence_ifmib --ip 192.168.1.4 --community private --plug 15 --action off
+fence_ifmib --ip 192.168.1.4 --community private --plug 15 --action off
 Success: Powered OFF
-$ fence_ifmib --ip 192.168.1.4 --community private --plug 15 --action on
+fence_ifmib --ip 192.168.1.4 --community private --plug 15 --action on
 Success: Powered ON
 ```
 
@@ -243,3 +243,31 @@ The arguments are:
 * `--community`
 * `--plug`
 * `--action`
+
+From this point, it is a good practice to apply the configuration changes to a file and not directly against the cluster, to avoid unnecessary resources movements and unexpected node fencing.
+To create this file:
+```bash
+pcs cluster cib cluster_pgsql.xml
+```
+
+Then we can set up the cluster so it uses that fencing agent, `192.168.1.4` being the IP address of the switch, and ports `11` to `14` the network ports used respectively by the nodes `srv1` to `srv4`:
+
+```bash
+pcs -f cluster_pgsql.xml stonith create fence_ifmib_srv1 fence_ifmib pcmk_host_check="static-list" pcmk_host_list="srv1" ipaddr="192.168.1.4" port="11" community="private" action="off"
+pcs -f cluster_pgsql.xml stonith create fence_ifmib_srv2 fence_ifmib pcmk_host_check="static-list" pcmk_host_list="srv2" ipaddr="192.168.1.4" port="12" community="private" action="off"
+pcs -f cluster_pgsql.xml stonith create fence_ifmib_srv3 fence_ifmib pcmk_host_check="static-list" pcmk_host_list="srv3" ipaddr="192.168.1.4" port="13" community="private" action="off"
+pcs -f cluster_pgsql.xml stonith create fence_ifmib_srv4 fence_ifmib pcmk_host_check="static-list" pcmk_host_list="srv4" ipaddr="192.168.1.4" port="14" community="private" action="off"
+```
+
+We also need to define location constraint to forbid a fencing resource to run on the node it is supposed to fence:
+```bash
+pcs -f cluster_pgsql.xml constraint location fence_ifmib_srv1 avoids srv1=INFINITY
+pcs -f cluster_pgsql.xml constraint location fence_ifmib_srv2 avoids srv2=INFINITY
+pcs -f cluster_pgsql.xml constraint location fence_ifmib_srv3 avoids srv3=INFINITY
+pcs -f cluster_pgsql.xml constraint location fence_ifmib_srv4 avoids srv4=INFINITY
+```
+To apply the changes from the file to the running cluster:
+```bash
+pcs cluster cib-push ccluster_pgsql.xml
+```
+
